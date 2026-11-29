@@ -464,6 +464,21 @@
       pointer-events: none;
     }
 
+    .edge-flow-particle {
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 8 112;
+      stroke-dashoffset: 0;
+      pointer-events: none;
+      animation: edgeFlow 1.8s linear infinite;
+    }
+    .edge-flow-glow { stroke-width: 8px; opacity: 0.55; filter: drop-shadow(0 0 3px currentColor); }
+    .edge-flow-core { stroke: #ffffff; stroke-width: 2.5px; opacity: 0.9; }
+    @keyframes edgeFlow { to { stroke-dashoffset: -120; } }
+    @media (prefers-reduced-motion: reduce) {
+      .edge-flow-particle { animation: none; }
+    }
+
     .edge-selection-outline,
     .edge-selection-halo {
       fill: none;

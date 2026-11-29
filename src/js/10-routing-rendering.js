@@ -1057,11 +1057,15 @@
 
     function getBaseEdgeStyle(style = 'bezier') {
       if (!style) return 'bezier';
-      return style.endsWith('-dashed') ? style.slice(0, -7) : style;
+      return style.replace(/-(?:dashed|flow)$/g, '') || 'bezier';
     }
 
     function isDashedEdgeStyle(style = '') {
       return typeof style === 'string' && style.endsWith('-dashed');
+    }
+
+    function isFlowEdgeStyle(style = '') {
+      return typeof style === 'string' && style.endsWith('-flow');
     }
 
     function buildEdgePath(p1, a1, p2, a2, style = 'bezier', srcNodeId = null, tgtNodeId = null, usedSegments = [], usedTurns = []) {

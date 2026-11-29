@@ -1669,6 +1669,21 @@
       pointer-events: none;
     }
 
+    .edge-flow-particle {
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 8 112;
+      stroke-dashoffset: 0;
+      pointer-events: none;
+      animation: edgeFlow 1.8s linear infinite;
+    }
+    .edge-flow-glow { stroke-width: 8px; opacity: 0.55; filter: drop-shadow(0 0 3px currentColor); }
+    .edge-flow-core { stroke: #ffffff; stroke-width: 2.5px; opacity: 0.9; }
+    @keyframes edgeFlow { to { stroke-dashoffset: -120; } }
+    @media (prefers-reduced-motion: reduce) {
+      .edge-flow-particle { animation: none; }
+    }
+
     .edge-selection-outline,
     .edge-selection-halo {
       fill: none;
@@ -2557,12 +2572,21 @@
           <div class="prop-row-main">
             <span class="prop-label">種類:</span>
             <select id="edge-style-select" class="prop-select">
-              <option value="bezier">ゆったり曲線（マインドマップ風）</option>
-              <option value="avoid">自動迂回（カギ線）</option>
-              <option value="straight">直線</option>
-              <option value="bezier-dashed">ゆったり曲線（点線）</option>
-              <option value="avoid-dashed">自動迂回（点線）</option>
-              <option value="straight-dashed">直線（点線）</option>
+              <optgroup label="実線">
+                <option value="bezier">ゆったり曲線（マインドマップ風）</option>
+                <option value="avoid">自動迂回（カギ線）</option>
+                <option value="straight">直線</option>
+              </optgroup>
+              <optgroup label="点線">
+                <option value="bezier-dashed">ゆったり曲線</option>
+                <option value="avoid-dashed">自動迂回（カギ線）</option>
+                <option value="straight-dashed">直線</option>
+              </optgroup>
+              <optgroup label="データフロー（光が流れる）">
+                <option value="bezier-flow">ゆったり曲線</option>
+                <option value="avoid-flow">自動迂回（カギ線）</option>
+                <option value="straight-flow">直線</option>
+              </optgroup>
             </select>
             <label class="prop-checkbox-label">
               <input type="checkbox" id="edge-arrow-check" checked />
@@ -4165,11 +4189,15 @@
 
     function getBaseEdgeStyle(style = 'bezier') {
       if (!style) return 'bezier';
-      return style.endsWith('-dashed') ? style.slice(0, -7) : style;
+      return style.replace(/-(?:dashed|flow)$/g, '') || 'bezier';
     }
 
     function isDashedEdgeStyle(style = '') {
       return typeof style === 'string' && style.endsWith('-dashed');
+    }
+
+    function isFlowEdgeStyle(style = '') {
+      return typeof style === 'string' && style.endsWith('-flow');
     }
 
     function buildEdgePath(p1, a1, p2, a2, style = 'bezier', srcNodeId = null, tgtNodeId = null, usedSegments = [], usedTurns = []) {
@@ -4393,6 +4421,18 @@
 
         g.appendChild(hitPath);
         g.appendChild(visPath);
+
+        if (isFlowEdgeStyle(edge.style)) {
+          const glow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          glow.setAttribute('d', d);
+          glow.setAttribute('class', 'edge-flow-particle edge-flow-glow');
+          glow.setAttribute('stroke', strokeColor);
+          const core = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          core.setAttribute('d', d);
+          core.setAttribute('class', 'edge-flow-particle edge-flow-core');
+          g.appendChild(glow);
+          g.appendChild(core);
+        }
 
         if (isSelected) {
           const editablePoints = [];

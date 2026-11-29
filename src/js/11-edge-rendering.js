@@ -197,6 +197,18 @@
         g.appendChild(hitPath);
         g.appendChild(visPath);
 
+        if (isFlowEdgeStyle(edge.style)) {
+          const glow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          glow.setAttribute('d', d);
+          glow.setAttribute('class', 'edge-flow-particle edge-flow-glow');
+          glow.setAttribute('stroke', strokeColor);
+          const core = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          core.setAttribute('d', d);
+          core.setAttribute('class', 'edge-flow-particle edge-flow-core');
+          g.appendChild(glow);
+          g.appendChild(core);
+        }
+
         if (isSelected) {
           const editablePoints = [];
           for (const point of routePoints) {

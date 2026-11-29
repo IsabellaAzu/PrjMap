@@ -370,12 +370,21 @@
           <div class="prop-row-main">
             <span class="prop-label">種類:</span>
             <select id="edge-style-select" class="prop-select">
-              <option value="bezier">ゆったり曲線（マインドマップ風）</option>
-              <option value="avoid">自動迂回（カギ線）</option>
-              <option value="straight">直線</option>
-              <option value="bezier-dashed">ゆったり曲線（点線）</option>
-              <option value="avoid-dashed">自動迂回（点線）</option>
-              <option value="straight-dashed">直線（点線）</option>
+              <optgroup label="実線">
+                <option value="bezier">ゆったり曲線（マインドマップ風）</option>
+                <option value="avoid">自動迂回（カギ線）</option>
+                <option value="straight">直線</option>
+              </optgroup>
+              <optgroup label="点線">
+                <option value="bezier-dashed">ゆったり曲線</option>
+                <option value="avoid-dashed">自動迂回（カギ線）</option>
+                <option value="straight-dashed">直線</option>
+              </optgroup>
+              <optgroup label="データフロー（光が流れる）">
+                <option value="bezier-flow">ゆったり曲線</option>
+                <option value="avoid-flow">自動迂回（カギ線）</option>
+                <option value="straight-flow">直線</option>
+              </optgroup>
             </select>
             <label class="prop-checkbox-label">
               <input type="checkbox" id="edge-arrow-check" checked />
