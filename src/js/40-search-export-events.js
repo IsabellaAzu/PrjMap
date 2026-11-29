@@ -87,6 +87,7 @@
         version: 1,
         exportedAt: new Date().toISOString(),
         viewport: state.viewport,
+        minimapVisible: state.minimapVisible,
         nodes: state.nodes,
         edges: state.edges
       };
@@ -176,12 +177,16 @@
         if (parsed.viewport) {
           state.viewport = parsed.viewport;
         }
+        if (typeof parsed.minimapVisible === 'boolean') {
+          state.minimapVisible = parsed.minimapVisible;
+        }
         state.selectedNodeId = null;
         state.selectedNodeIds.clear();
         state.selectedEdgeId = null;
         state.editingNodeId = null;
         state.fileHandle = handle;
 
+        setMinimapVisible(state.minimapVisible);
         renderAll();
         persistToLocalStorage();
         fileStatusLabel.textContent = `読込済: ${fileName}`;

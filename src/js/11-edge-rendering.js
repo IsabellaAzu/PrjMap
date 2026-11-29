@@ -200,10 +200,12 @@
         if (isFlowEdgeStyle(edge.style)) {
           const glow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
           glow.setAttribute('d', d);
+          glow.setAttribute('pathLength', '1');
           glow.setAttribute('class', 'edge-flow-particle edge-flow-glow');
           glow.setAttribute('stroke', strokeColor);
           const core = document.createElementNS('http://www.w3.org/2000/svg', 'path');
           core.setAttribute('d', d);
+          core.setAttribute('pathLength', '1');
           core.setAttribute('class', 'edge-flow-particle edge-flow-core');
           g.appendChild(glow);
           g.appendChild(core);

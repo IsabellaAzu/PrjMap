@@ -102,6 +102,7 @@
     const handwritingSettingsPanel = document.getElementById('handwriting-settings-panel');
     const freehandWidth = document.getElementById('freehand-width');
     let minimapHiddenForHandwritingPanel = false;
+    let minimapVisibilityBeforeHandwritingPanel = true;
     if (freehandButton) {
       freehandButton.addEventListener('click', () => {
         const enabled = !document.body.classList.contains('freehand-mode');
@@ -112,7 +113,7 @@
         if (enabled) {
           positionHandwritingSettingsPanel();
         } else if (minimapHiddenForHandwritingPanel) {
-          setMinimapVisible(true);
+          setMinimapVisible(minimapVisibilityBeforeHandwritingPanel);
           minimapHiddenForHandwritingPanel = false;
         }
       });
@@ -134,7 +135,7 @@
         selectToolButton.setAttribute('aria-pressed', 'true');
         handwritingSettingsPanel.classList.add('hidden');
         if (minimapHiddenForHandwritingPanel) {
-          setMinimapVisible(true);
+          setMinimapVisible(minimapVisibilityBeforeHandwritingPanel);
           minimapHiddenForHandwritingPanel = false;
         }
       });
@@ -177,6 +178,7 @@
         .map(([left, top]) => [clampLeft(left), clampTop(top)])
         .find(([left, top]) => !intersects(left, top, minimapRect));
       if (!placement && minimapRect) {
+        minimapVisibilityBeforeHandwritingPanel = state.minimapVisible;
         setMinimapVisible(false);
         minimapHiddenForHandwritingPanel = true;
         placement = [clampLeft(rightOfToolbar), clampTop(besidePencil)];
@@ -604,10 +606,8 @@
     // 俯瞰マップ表示/非表示トグル（初期表示：表示）
     const minimapWrapper = document.getElementById('minimap-wrapper');
     const btnToggleMinimap = document.getElementById('btn-toggle-minimap');
-    let minimapVisible = true;
-
-    function setMinimapVisible(visible) {
-      minimapVisible = visible;
+    function setMinimapVisible(visible, savePreference = false) {
+      state.minimapVisible = visible;
       if (minimapWrapper) {
         minimapWrapper.classList.toggle('hidden', !visible);
       }
@@ -623,12 +623,12 @@
       if (visible) {
         renderMinimap();
       }
+      if (savePreference) persistToLocalStorage();
     }
 
     if (btnToggleMinimap) {
-      setMinimapVisible(true);
       btnToggleMinimap.addEventListener('click', () => {
-        setMinimapVisible(!minimapVisible);
+        setMinimapVisible(!state.minimapVisible, true);
       });
     }
 
@@ -664,6 +664,7 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       const restored = await loadFromLocalStorage();
+      setMinimapVisible(state.minimapVisible);
       const migratedTextOpacity = restored && migrateLegacyTextOpacity(state.nodes);
       if (!restored) {
         const sample = getSampleData();

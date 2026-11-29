@@ -14,6 +14,7 @@
         y: 100,
         zoom: 1
       },
+      minimapVisible: true,
       selectedNodeId: null,
       selectedNodeIds: new Set(),
       selectedEdgeId: null,
@@ -320,6 +321,7 @@
         nodes: state.nodes,
         edges: state.edges,
         viewport: state.viewport,
+        minimapVisible: state.minimapVisible,
         updatedAt: new Date().toISOString()
       };
 
@@ -339,6 +341,9 @@
         state.edges = data.edges;
         if (data.viewport) {
           state.viewport = data.viewport;
+        }
+        if (typeof data.minimapVisible === 'boolean') {
+          state.minimapVisible = data.minimapVisible;
         }
         return true;
       }
