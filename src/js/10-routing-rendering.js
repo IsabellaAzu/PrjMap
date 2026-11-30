@@ -96,23 +96,28 @@
       return getShapeBoundaryPoint(node, side, point.x, point.y);
     }
 
-    function getEdgeAnchorPoint(node, edge, endpoint) {
+    function getEdgeAnchorPoint(node, edge, endpoint, relatedEdgesCache = null) {
       const anchorKey = `${endpoint}Anchor`;
       const anchor = edge[anchorKey] || (endpoint === 'source' ? 'right' : 'left');
       const { side, fixed } = parseAnchor(anchor);
       const base = getAnchorPoint(node, anchor);
-      const relatedEdges = state.edges
-        .filter(candidate =>
-          (candidate.source === node.id && (candidate.sourceAnchor || 'right') === anchor) ||
-          (candidate.target === node.id && (candidate.targetAnchor || 'left') === anchor))
-        .sort((a, b) => {
-          const peerA = state.nodes.find(item => item.id === (a.source === node.id ? a.target : a.source));
-          const peerB = state.nodes.find(item => item.id === (b.source === node.id ? b.target : b.source));
-          const horizontalSide = side === 'top' || side === 'bottom';
-          const coordinateA = peerA ? (horizontalSide ? peerA.x + peerA.width / 2 : peerA.y + peerA.height / 2) : 0;
-          const coordinateB = peerB ? (horizontalSide ? peerB.x + peerB.width / 2 : peerB.y + peerB.height / 2) : 0;
-          return coordinateA - coordinateB || String(a.id).localeCompare(String(b.id));
-        });
+      const relatedKey = `${node.id}|${anchor}`;
+      let relatedEdges = relatedEdgesCache && relatedEdgesCache.get(relatedKey);
+      if (!relatedEdges) {
+        relatedEdges = state.edges
+          .filter(candidate =>
+            (candidate.source === node.id && (candidate.sourceAnchor || 'right') === anchor) ||
+            (candidate.target === node.id && (candidate.targetAnchor || 'left') === anchor))
+          .sort((a, b) => {
+            const peerA = state.nodes.find(item => item.id === (a.source === node.id ? a.target : a.source));
+            const peerB = state.nodes.find(item => item.id === (b.source === node.id ? b.target : b.source));
+            const horizontalSide = side === 'top' || side === 'bottom';
+            const coordinateA = peerA ? (horizontalSide ? peerA.x + peerA.width / 2 : peerA.y + peerA.height / 2) : 0;
+            const coordinateB = peerB ? (horizontalSide ? peerB.x + peerB.width / 2 : peerB.y + peerB.height / 2) : 0;
+            return coordinateA - coordinateB || String(a.id).localeCompare(String(b.id));
+          });
+        if (relatedEdgesCache) relatedEdgesCache.set(relatedKey, relatedEdges);
+      }
       if (relatedEdges.length >= 2 && !fixed) {
         const index = relatedEdges.findIndex(candidate => candidate.id === edge.id);
         const horizontalSide = side === 'top' || side === 'bottom';
@@ -750,12 +755,20 @@
       const STUB = 22;
       const PAD = 18;
       const OUTER_MARGIN = 64;
+      const ROUTE_MARGIN = 180;
 
       const dir1 = getAnchorDirection(a1);
       const dir2 = getAnchorDirection(a2);
 
       const s1 = { x: Math.round(p1.x + dir1.dx * STUB), y: Math.round(p1.y + dir1.dy * STUB) };
       const s2 = { x: Math.round(p2.x + dir2.dx * STUB), y: Math.round(p2.y + dir2.dy * STUB) };
+
+      const corridor = {
+        left: Math.min(p1.x, p2.x, s1.x, s2.x) - ROUTE_MARGIN,
+        right: Math.max(p1.x, p2.x, s1.x, s2.x) + ROUTE_MARGIN,
+        top: Math.min(p1.y, p2.y, s1.y, s2.y) - ROUTE_MARGIN,
+        bottom: Math.max(p1.y, p2.y, s1.y, s2.y) + ROUTE_MARGIN
+      };
 
       // 始点・終点ノードや他ノードを障害物矩形として構築
       // 終点ノードの上部・左部など空きスペースに回り込みやすいようパディングを設定
@@ -774,6 +787,7 @@
           top: n.y - pad,
           bottom: n.y + n.height + pad
         };
+        if (ob.right < corridor.left || ob.left > corridor.right || ob.bottom < corridor.top || ob.top > corridor.bottom) continue;
         obstacles.push(ob);
         minX = Math.min(minX, ob.left);
         maxX = Math.max(maxX, ob.right);
@@ -804,12 +818,15 @@
       // Give the search explicit neighboring lanes around routes already placed.
       for (const segment of usedSegments) {
         if (segment.horizontal) {
+          if (segment.y < corridor.top || segment.y > corridor.bottom || Math.max(segment.x1, segment.x2) < corridor.left || Math.min(segment.x1, segment.x2) > corridor.right) continue;
           for (const delta of [-24, -16, 16, 24]) ySet.add(Math.round(segment.y + delta));
         } else {
+          if (segment.x < corridor.left || segment.x > corridor.right || Math.max(segment.y1, segment.y2) < corridor.top || Math.min(segment.y1, segment.y2) > corridor.bottom) continue;
           for (const delta of [-24, -16, 16, 24]) xSet.add(Math.round(segment.x + delta));
         }
       }
       for (const turn of usedTurns) {
+        if (turn.x < corridor.left || turn.x > corridor.right || turn.y < corridor.top || turn.y > corridor.bottom) continue;
         for (const delta of [-24, -16, 16, 24]) {
           xSet.add(Math.round(turn.x + delta));
           ySet.add(Math.round(turn.y + delta));

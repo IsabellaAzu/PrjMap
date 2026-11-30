@@ -3281,23 +3281,28 @@
       return getShapeBoundaryPoint(node, side, point.x, point.y);
     }
 
-    function getEdgeAnchorPoint(node, edge, endpoint) {
+    function getEdgeAnchorPoint(node, edge, endpoint, relatedEdgesCache = null) {
       const anchorKey = `${endpoint}Anchor`;
       const anchor = edge[anchorKey] || (endpoint === 'source' ? 'right' : 'left');
       const { side, fixed } = parseAnchor(anchor);
       const base = getAnchorPoint(node, anchor);
-      const relatedEdges = state.edges
-        .filter(candidate =>
-          (candidate.source === node.id && (candidate.sourceAnchor || 'right') === anchor) ||
-          (candidate.target === node.id && (candidate.targetAnchor || 'left') === anchor))
-        .sort((a, b) => {
-          const peerA = state.nodes.find(item => item.id === (a.source === node.id ? a.target : a.source));
-          const peerB = state.nodes.find(item => item.id === (b.source === node.id ? b.target : b.source));
-          const horizontalSide = side === 'top' || side === 'bottom';
-          const coordinateA = peerA ? (horizontalSide ? peerA.x + peerA.width / 2 : peerA.y + peerA.height / 2) : 0;
-          const coordinateB = peerB ? (horizontalSide ? peerB.x + peerB.width / 2 : peerB.y + peerB.height / 2) : 0;
-          return coordinateA - coordinateB || String(a.id).localeCompare(String(b.id));
-        });
+      const relatedKey = `${node.id}|${anchor}`;
+      let relatedEdges = relatedEdgesCache && relatedEdgesCache.get(relatedKey);
+      if (!relatedEdges) {
+        relatedEdges = state.edges
+          .filter(candidate =>
+            (candidate.source === node.id && (candidate.sourceAnchor || 'right') === anchor) ||
+            (candidate.target === node.id && (candidate.targetAnchor || 'left') === anchor))
+          .sort((a, b) => {
+            const peerA = state.nodes.find(item => item.id === (a.source === node.id ? a.target : a.source));
+            const peerB = state.nodes.find(item => item.id === (b.source === node.id ? b.target : b.source));
+            const horizontalSide = side === 'top' || side === 'bottom';
+            const coordinateA = peerA ? (horizontalSide ? peerA.x + peerA.width / 2 : peerA.y + peerA.height / 2) : 0;
+            const coordinateB = peerB ? (horizontalSide ? peerB.x + peerB.width / 2 : peerB.y + peerB.height / 2) : 0;
+            return coordinateA - coordinateB || String(a.id).localeCompare(String(b.id));
+          });
+        if (relatedEdgesCache) relatedEdgesCache.set(relatedKey, relatedEdges);
+      }
       if (relatedEdges.length >= 2 && !fixed) {
         const index = relatedEdges.findIndex(candidate => candidate.id === edge.id);
         const horizontalSide = side === 'top' || side === 'bottom';
@@ -3935,12 +3940,20 @@
       const STUB = 22;
       const PAD = 18;
       const OUTER_MARGIN = 64;
+      const ROUTE_MARGIN = 180;
 
       const dir1 = getAnchorDirection(a1);
       const dir2 = getAnchorDirection(a2);
 
       const s1 = { x: Math.round(p1.x + dir1.dx * STUB), y: Math.round(p1.y + dir1.dy * STUB) };
       const s2 = { x: Math.round(p2.x + dir2.dx * STUB), y: Math.round(p2.y + dir2.dy * STUB) };
+
+      const corridor = {
+        left: Math.min(p1.x, p2.x, s1.x, s2.x) - ROUTE_MARGIN,
+        right: Math.max(p1.x, p2.x, s1.x, s2.x) + ROUTE_MARGIN,
+        top: Math.min(p1.y, p2.y, s1.y, s2.y) - ROUTE_MARGIN,
+        bottom: Math.max(p1.y, p2.y, s1.y, s2.y) + ROUTE_MARGIN
+      };
 
       // 始点・終点ノードや他ノードを障害物矩形として構築
       // 終点ノードの上部・左部など空きスペースに回り込みやすいようパディングを設定
@@ -3959,6 +3972,7 @@
           top: n.y - pad,
           bottom: n.y + n.height + pad
         };
+        if (ob.right < corridor.left || ob.left > corridor.right || ob.bottom < corridor.top || ob.top > corridor.bottom) continue;
         obstacles.push(ob);
         minX = Math.min(minX, ob.left);
         maxX = Math.max(maxX, ob.right);
@@ -3989,12 +4003,15 @@
       // Give the search explicit neighboring lanes around routes already placed.
       for (const segment of usedSegments) {
         if (segment.horizontal) {
+          if (segment.y < corridor.top || segment.y > corridor.bottom || Math.max(segment.x1, segment.x2) < corridor.left || Math.min(segment.x1, segment.x2) > corridor.right) continue;
           for (const delta of [-24, -16, 16, 24]) ySet.add(Math.round(segment.y + delta));
         } else {
+          if (segment.x < corridor.left || segment.x > corridor.right || Math.max(segment.y1, segment.y2) < corridor.top || Math.min(segment.y1, segment.y2) > corridor.bottom) continue;
           for (const delta of [-24, -16, 16, 24]) xSet.add(Math.round(segment.x + delta));
         }
       }
       for (const turn of usedTurns) {
+        if (turn.x < corridor.left || turn.x > corridor.right || turn.y < corridor.top || turn.y > corridor.bottom) continue;
         for (const delta of [-24, -16, 16, 24]) {
           xSet.add(Math.round(turn.x + delta));
           ySet.add(Math.round(turn.y + delta));
@@ -4362,6 +4379,17 @@
     function renderEdges() {
       rebuildTagVisibilityCache();
       const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+      const relatedEdgesCache = new Map();
+      const edgePointCache = new Map();
+      const getRenderEdgePoint = (node, edge, endpoint) => {
+        const key = `${edge.id}|${endpoint}`;
+        let point = edgePointCache.get(key);
+        if (!point) {
+          point = getEdgeAnchorPoint(node, edge, endpoint, relatedEdgesCache);
+          edgePointCache.set(key, point);
+        }
+        return point;
+      };
       const usedSegments = [];
       const usedTurns = [];
       renderedEdgePathCache.clear();
@@ -4374,8 +4402,8 @@
           if (!source || !target) return { direct: 2, length: 0 };
           const sourceAnchor = edge.sourceAnchor || 'right';
           const targetAnchor = edge.targetAnchor || 'left';
-          const sourcePoint = getEdgeAnchorPoint(source, edge, 'source');
-          const targetPoint = getEdgeAnchorPoint(target, edge, 'target');
+          const sourcePoint = getRenderEdgePoint(source, edge, 'source');
+          const targetPoint = getRenderEdgePoint(target, edge, 'target');
           const sourceVertical = isVerticalAnchor(sourceAnchor);
           const targetVertical = isVerticalAnchor(targetAnchor);
           const sourceDirection = ['bottom', 'right'].includes(getAnchorSide(sourceAnchor)) ? 1 : -1;
@@ -4403,8 +4431,8 @@
         const sourceAnchor = edge.sourceAnchor || 'right';
         const targetAnchor = edge.targetAnchor || 'left';
         const routeEdge = edge;
-        const p1 = getEdgeAnchorPoint(srcNode, routeEdge, 'source');
-        const p2 = getEdgeAnchorPoint(tgtNode, routeEdge, 'target');
+        const p1 = getRenderEdgePoint(srcNode, routeEdge, 'source');
+        const p2 = getRenderEdgePoint(tgtNode, routeEdge, 'target');
         const isAvoidStyle = getBaseEdgeStyle(edge.style || 'avoid') === 'avoid';
         const manualPath = isAvoidStyle ? buildEditableEdgePath(p1, p2, edge) : null;
         const directPath = getBaseEdgeStyle(edge.style || 'avoid') === 'avoid'
@@ -6343,6 +6371,19 @@
       }
     });
 
+    let dragRenderPending = false;
+
+    function scheduleDragRender() {
+      if (dragRenderPending) return;
+      dragRenderPending = true;
+      requestAnimationFrame(() => {
+        dragRenderPending = false;
+        if (interaction.mode !== 'drag-node' && interaction.mode !== 'resize-node') return;
+        renderEdges();
+        renderMinimap();
+      });
+    }
+
     function startDraggingNode(nodeId, e) {
       const node = state.nodes.find(n => n.id === nodeId);
       if (!node || node.locked) return;
@@ -6574,8 +6615,7 @@
             nodeEl.style.top = `${node.y}px`;
           }
         }
-        renderEdges();
-        renderMinimap();
+        scheduleDragRender();
       } else if (interaction.mode === 'marquee') {
         const curWorld = screenToWorld(e.clientX, e.clientY);
         const x1 = Math.min(interaction.worldStartX, curWorld.x);
@@ -6626,8 +6666,7 @@
           nodeEl.style.left = `${node.x}px`;
           nodeEl.style.top = `${node.y}px`;
         }
-        renderEdges();
-        renderMinimap();
+        scheduleDragRender();
       } else if (interaction.mode === 'connect') {
         const srcNode = state.nodes.find(n => n.id === interaction.targetNodeId);
         if (!srcNode) return;

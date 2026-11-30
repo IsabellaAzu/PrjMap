@@ -80,6 +80,17 @@
     function renderEdges() {
       rebuildTagVisibilityCache();
       const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+      const relatedEdgesCache = new Map();
+      const edgePointCache = new Map();
+      const getRenderEdgePoint = (node, edge, endpoint) => {
+        const key = `${edge.id}|${endpoint}`;
+        let point = edgePointCache.get(key);
+        if (!point) {
+          point = getEdgeAnchorPoint(node, edge, endpoint, relatedEdgesCache);
+          edgePointCache.set(key, point);
+        }
+        return point;
+      };
       const usedSegments = [];
       const usedTurns = [];
       renderedEdgePathCache.clear();
@@ -92,8 +103,8 @@
           if (!source || !target) return { direct: 2, length: 0 };
           const sourceAnchor = edge.sourceAnchor || 'right';
           const targetAnchor = edge.targetAnchor || 'left';
-          const sourcePoint = getEdgeAnchorPoint(source, edge, 'source');
-          const targetPoint = getEdgeAnchorPoint(target, edge, 'target');
+          const sourcePoint = getRenderEdgePoint(source, edge, 'source');
+          const targetPoint = getRenderEdgePoint(target, edge, 'target');
           const sourceVertical = isVerticalAnchor(sourceAnchor);
           const targetVertical = isVerticalAnchor(targetAnchor);
           const sourceDirection = ['bottom', 'right'].includes(getAnchorSide(sourceAnchor)) ? 1 : -1;
@@ -121,8 +132,8 @@
         const sourceAnchor = edge.sourceAnchor || 'right';
         const targetAnchor = edge.targetAnchor || 'left';
         const routeEdge = edge;
-        const p1 = getEdgeAnchorPoint(srcNode, routeEdge, 'source');
-        const p2 = getEdgeAnchorPoint(tgtNode, routeEdge, 'target');
+        const p1 = getRenderEdgePoint(srcNode, routeEdge, 'source');
+        const p2 = getRenderEdgePoint(tgtNode, routeEdge, 'target');
         const isAvoidStyle = getBaseEdgeStyle(edge.style || 'avoid') === 'avoid';
         const manualPath = isAvoidStyle ? buildEditableEdgePath(p1, p2, edge) : null;
         const directPath = getBaseEdgeStyle(edge.style || 'avoid') === 'avoid'

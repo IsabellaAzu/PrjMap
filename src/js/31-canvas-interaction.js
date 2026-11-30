@@ -1,3 +1,16 @@
+    let dragRenderPending = false;
+
+    function scheduleDragRender() {
+      if (dragRenderPending) return;
+      dragRenderPending = true;
+      requestAnimationFrame(() => {
+        dragRenderPending = false;
+        if (interaction.mode !== 'drag-node' && interaction.mode !== 'resize-node') return;
+        renderEdges();
+        renderMinimap();
+      });
+    }
+
     function startDraggingNode(nodeId, e) {
       const node = state.nodes.find(n => n.id === nodeId);
       if (!node || node.locked) return;
@@ -229,8 +242,7 @@
             nodeEl.style.top = `${node.y}px`;
           }
         }
-        renderEdges();
-        renderMinimap();
+        scheduleDragRender();
       } else if (interaction.mode === 'marquee') {
         const curWorld = screenToWorld(e.clientX, e.clientY);
         const x1 = Math.min(interaction.worldStartX, curWorld.x);
@@ -281,8 +293,7 @@
           nodeEl.style.left = `${node.x}px`;
           nodeEl.style.top = `${node.y}px`;
         }
-        renderEdges();
-        renderMinimap();
+        scheduleDragRender();
       } else if (interaction.mode === 'connect') {
         const srcNode = state.nodes.find(n => n.id === interaction.targetNodeId);
         if (!srcNode) return;
