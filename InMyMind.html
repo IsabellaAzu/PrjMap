@@ -4427,7 +4427,11 @@
         g.appendChild(hitPath);
         g.appendChild(visPath);
 
-        if (isFlowEdgeStyle(edge.style)) {
+        const flowEndpointSelected = state.selectedNodeIds.has(edge.source) ||
+          state.selectedNodeIds.has(edge.target) ||
+          state.selectedNodeId === edge.source ||
+          state.selectedNodeId === edge.target;
+        if (isFlowEdgeStyle(edge.style) && flowEndpointSelected) {
           const glow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
           glow.setAttribute('d', d);
           glow.setAttribute('pathLength', '1');
@@ -5637,6 +5641,7 @@
         }
       });
       document.querySelectorAll('.edge-group.selected').forEach(el => el.classList.remove('selected'));
+      renderEdges();
       updatePropertyBar();
     }
 
@@ -5656,6 +5661,7 @@
         }
       });
       document.querySelectorAll('.edge-group.selected').forEach(el => el.classList.remove('selected'));
+      renderEdges();
       updatePropertyBar();
     }
 
@@ -5677,6 +5683,8 @@
       state.selectedEdgeId = null;
       document.querySelectorAll('.diagram-node.selected').forEach(el => el.classList.remove('selected'));
       document.querySelectorAll('.edge-group.selected').forEach(el => el.classList.remove('selected'));
+      renderNodes();
+      renderEdges();
       updatePropertyBar();
     }
 

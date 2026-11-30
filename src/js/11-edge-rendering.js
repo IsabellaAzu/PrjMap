@@ -197,7 +197,11 @@
         g.appendChild(hitPath);
         g.appendChild(visPath);
 
-        if (isFlowEdgeStyle(edge.style)) {
+        const flowEndpointSelected = state.selectedNodeIds.has(edge.source) ||
+          state.selectedNodeIds.has(edge.target) ||
+          state.selectedNodeId === edge.source ||
+          state.selectedNodeId === edge.target;
+        if (isFlowEdgeStyle(edge.style) && flowEndpointSelected) {
           const glow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
           glow.setAttribute('d', d);
           glow.setAttribute('pathLength', '1');

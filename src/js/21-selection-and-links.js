@@ -95,6 +95,7 @@
         }
       });
       document.querySelectorAll('.edge-group.selected').forEach(el => el.classList.remove('selected'));
+      renderEdges();
       updatePropertyBar();
     }
 
@@ -114,6 +115,7 @@
         }
       });
       document.querySelectorAll('.edge-group.selected').forEach(el => el.classList.remove('selected'));
+      renderEdges();
       updatePropertyBar();
     }
 
@@ -135,6 +137,8 @@
       state.selectedEdgeId = null;
       document.querySelectorAll('.diagram-node.selected').forEach(el => el.classList.remove('selected'));
       document.querySelectorAll('.edge-group.selected').forEach(el => el.classList.remove('selected'));
+      renderNodes();
+      renderEdges();
       updatePropertyBar();
     }
 
