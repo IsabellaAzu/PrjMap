@@ -10,6 +10,8 @@
         if (alignmentControls) {
           alignmentControls.classList.toggle('hidden', state.selectedNodeIds.size < 2);
         }
+        const btnLockNodes = document.getElementById('btn-lock-nodes');
+        if (btnLockNodes) btnLockNodes.classList.toggle('hidden', state.selectedNodeIds.size === 0);
         if (pickerState.activeKind && pickerPanel && !pickerPanel.classList.contains('hidden')) {
           syncColorPickerWithCurrent(true);
         }
@@ -56,7 +58,7 @@
     function selectNode(nodeId, isMultiSelect = false) {
       if (!isMultiSelect) state.selectedEdgeId = null;
       const clickedNode = state.nodes.find(n => n.id === nodeId);
-      if (!clickedNode) return;
+      if (!clickedNode || clickedNode.locked) return;
 
       if (isMultiSelect) {
         if (state.selectedNodeIds.has(nodeId)) {
@@ -68,7 +70,7 @@
           }
         } else {
           if (clickedNode.groupId) {
-            const groupNodeIds = state.nodes.filter(n => n.groupId === clickedNode.groupId).map(n => n.id);
+            const groupNodeIds = state.nodes.filter(n => n.groupId === clickedNode.groupId && !n.locked).map(n => n.id);
             groupNodeIds.forEach(id => state.selectedNodeIds.add(id));
           } else {
             state.selectedNodeIds.add(nodeId);
@@ -76,7 +78,7 @@
         }
       } else {
         if (clickedNode.groupId) {
-          const groupNodeIds = state.nodes.filter(n => n.groupId === clickedNode.groupId).map(n => n.id);
+          const groupNodeIds = state.nodes.filter(n => n.groupId === clickedNode.groupId && !n.locked).map(n => n.id);
           state.selectedNodeIds.clear();
           groupNodeIds.forEach(id => state.selectedNodeIds.add(id));
         } else {
@@ -103,7 +105,8 @@
       state.selectedEdgeId = null;
       state.selectedNodeIds.clear();
       for (const id of nodeIds) {
-        state.selectedNodeIds.add(id);
+        const node = state.nodes.find(item => item.id === id);
+        if (node && !node.locked) state.selectedNodeIds.add(id);
       }
       state.selectedNodeId = state.selectedNodeIds.values().next().value || null;
 
@@ -117,6 +120,31 @@
       document.querySelectorAll('.edge-group.selected').forEach(el => el.classList.remove('selected'));
       renderEdges();
       updatePropertyBar();
+    }
+
+    function lockSelectedNodes() {
+      const selected = state.nodes.filter(node => state.selectedNodeIds.has(node.id) || node.id === state.selectedNodeId);
+      if (selected.length === 0) return;
+      pushHistory();
+      selected.forEach(node => { node.locked = true; });
+      state.selectedNodeId = null;
+      state.selectedNodeIds.clear();
+      renderNodes();
+      renderEdges();
+      updatePropertyBar();
+      persistToLocalStorage();
+    }
+
+    function unlockNode(nodeId) {
+      const node = state.nodes.find(item => item.id === nodeId);
+      if (!node || !node.locked) return;
+      pushHistory();
+      node.locked = false;
+      renderNodes();
+      renderEdges();
+      renderMinimap();
+      persistToLocalStorage();
+      showToast('オブジェクトのロックを解除しました');
     }
 
     function selectEdge(edgeId, isMultiSelect = false) {

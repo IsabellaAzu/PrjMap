@@ -221,6 +221,13 @@
       color: #e8dcc8;
     }
 
+    html[data-theme="dark"] .node-lock-control {
+      background: #443522;
+      border-color: #66543a;
+      color: #e8dcc8;
+    }
+    html[data-theme="dark"] .node-lock-control:hover { background: #59452b; }
+
     html[data-theme="dark"] .tool-btn[aria-pressed="true"] {
       background-color: #443522;
       color: #e6c27a;

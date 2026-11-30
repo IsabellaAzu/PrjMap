@@ -278,6 +278,7 @@
 
     document.getElementById('btn-group-nodes').addEventListener('click', groupSelectedNodes);
     document.getElementById('btn-ungroup-nodes').addEventListener('click', ungroupSelectedNodes);
+    document.getElementById('btn-lock-nodes').addEventListener('click', lockSelectedNodes);
 
     document.getElementById('edge-style-select').addEventListener('change', (e) => {
       const edge = state.edges.find(ed => ed.id === state.selectedEdgeId);

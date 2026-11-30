@@ -1652,6 +1652,27 @@
       opacity: 1;
     }
 
+    .diagram-node.is-locked { overflow: visible !important; }
+    .node-lock-control {
+      position: absolute;
+      top: -14px;
+      right: -14px;
+      z-index: 40;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #cbd5e1;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: #334155;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .node-lock-control svg { width: 16px; height: 16px; }
+    .node-lock-control:hover { background: #e2e8f0; }
+
     /* SVGエッジレイヤー */
     #edges-svg {
       position: absolute;
@@ -2124,6 +2145,13 @@
       color: #e8dcc8;
     }
 
+    html[data-theme="dark"] .node-lock-control {
+      background: #443522;
+      border-color: #66543a;
+      color: #e8dcc8;
+    }
+    html[data-theme="dark"] .node-lock-control:hover { background: #59452b; }
+
     html[data-theme="dark"] .tool-btn[aria-pressed="true"] {
       background-color: #443522;
       color: #e6c27a;
@@ -2501,6 +2529,13 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><rect x="8" y="10" width="8" height="4" rx="1"/><rect x="8" y="18" width="8" height="4" rx="1"/><path class="align-arrow" d="M5 6v4m-2-2 2 2 2-2m-2 4v4m-2-2 2 2 2-2m-2 4v2"/></svg>
               </button>
             </div>
+            <button id="btn-lock-nodes" class="btn-secondary hidden" style="padding: 4px 8px;" title="選択中のオブジェクトをロック">
+              <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="10" width="14" height="11" rx="2" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+              <span>ロック</span>
+            </button>
             <!-- グループ化／解除ボタン -->
             <button id="btn-group-nodes" class="btn-secondary hidden" style="padding: 4px 8px;"
               title="選択中の図形をグループ化 (Ctrl+G / Cmd+G)">
@@ -4543,7 +4578,7 @@
         const isMatched = matchedSet.has(node.id);
         const isGrouped = !!node.groupId;
 
-        el.className = `diagram-node ${isSelected ? 'selected' : ''} ${isGrouped ? 'grouped' : ''} ${isMatched ? 'search-match' : ''}`;
+        el.className = `diagram-node ${isSelected ? 'selected' : ''} ${node.locked ? 'is-locked' : ''} ${isGrouped ? 'grouped' : ''} ${isMatched ? 'search-match' : ''}`;
         el.style.left = `${node.x}px`;
         el.style.top = `${node.y}px`;
         el.style.width = `${node.width}px`;
@@ -4730,7 +4765,7 @@
           el.appendChild(content);
         }
 
-        if (node.type !== 'freehand') {
+        if (node.type !== 'freehand' && !node.locked) {
           ['top', 'right', 'bottom', 'left'].forEach(side => {
             [25, 50, 75].forEach(position => {
               const anchorName = `${side}-${position}`;
@@ -4746,7 +4781,7 @@
           });
         }
 
-        if (node.type !== 'freehand') {
+        if (node.type !== 'freehand' && !node.locked) {
           ['nw', 'ne', 'sw', 'se'].forEach(corner => {
             const resizer = document.createElement('div');
             resizer.className = `resize-handle resize-${corner}`;
@@ -4760,10 +4795,30 @@
           });
         }
 
+        if (node.locked) {
+          const unlockButton = document.createElement('button');
+          unlockButton.type = 'button';
+          unlockButton.className = 'node-lock-control';
+          unlockButton.title = 'クリックしてロック解除';
+          unlockButton.setAttribute('aria-label', 'オブジェクトのロックを解除');
+          unlockButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+          unlockButton.addEventListener('pointerdown', event => {
+            event.preventDefault();
+            event.stopPropagation();
+          });
+          unlockButton.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            unlockNode(node.id);
+          });
+          el.appendChild(unlockButton);
+        }
+
         let lastClickTime = 0;
         let lastClickPos = { x: 0, y: 0 };
 
         el.addEventListener('pointerdown', (e) => {
+          if (node.locked) return;
           if (state.editingNodeId === node.id) return;
           if (e.target.closest('.url-badge-item, .anchor-handle, .resize-handle, button, a')) return;
 
@@ -4792,6 +4847,7 @@
         });
 
         el.addEventListener('dblclick', (e) => {
+          if (node.locked) return;
           if (node.type === 'image' || node.type === 'freehand') return;
           if (e.target.closest('.url-badge-item, .anchor-handle, .resize-handle, button, a')) return;
           e.stopPropagation();
@@ -5576,6 +5632,8 @@
         if (alignmentControls) {
           alignmentControls.classList.toggle('hidden', state.selectedNodeIds.size < 2);
         }
+        const btnLockNodes = document.getElementById('btn-lock-nodes');
+        if (btnLockNodes) btnLockNodes.classList.toggle('hidden', state.selectedNodeIds.size === 0);
         if (pickerState.activeKind && pickerPanel && !pickerPanel.classList.contains('hidden')) {
           syncColorPickerWithCurrent(true);
         }
@@ -5622,7 +5680,7 @@
     function selectNode(nodeId, isMultiSelect = false) {
       if (!isMultiSelect) state.selectedEdgeId = null;
       const clickedNode = state.nodes.find(n => n.id === nodeId);
-      if (!clickedNode) return;
+      if (!clickedNode || clickedNode.locked) return;
 
       if (isMultiSelect) {
         if (state.selectedNodeIds.has(nodeId)) {
@@ -5634,7 +5692,7 @@
           }
         } else {
           if (clickedNode.groupId) {
-            const groupNodeIds = state.nodes.filter(n => n.groupId === clickedNode.groupId).map(n => n.id);
+            const groupNodeIds = state.nodes.filter(n => n.groupId === clickedNode.groupId && !n.locked).map(n => n.id);
             groupNodeIds.forEach(id => state.selectedNodeIds.add(id));
           } else {
             state.selectedNodeIds.add(nodeId);
@@ -5642,7 +5700,7 @@
         }
       } else {
         if (clickedNode.groupId) {
-          const groupNodeIds = state.nodes.filter(n => n.groupId === clickedNode.groupId).map(n => n.id);
+          const groupNodeIds = state.nodes.filter(n => n.groupId === clickedNode.groupId && !n.locked).map(n => n.id);
           state.selectedNodeIds.clear();
           groupNodeIds.forEach(id => state.selectedNodeIds.add(id));
         } else {
@@ -5669,7 +5727,8 @@
       state.selectedEdgeId = null;
       state.selectedNodeIds.clear();
       for (const id of nodeIds) {
-        state.selectedNodeIds.add(id);
+        const node = state.nodes.find(item => item.id === id);
+        if (node && !node.locked) state.selectedNodeIds.add(id);
       }
       state.selectedNodeId = state.selectedNodeIds.values().next().value || null;
 
@@ -5683,6 +5742,31 @@
       document.querySelectorAll('.edge-group.selected').forEach(el => el.classList.remove('selected'));
       renderEdges();
       updatePropertyBar();
+    }
+
+    function lockSelectedNodes() {
+      const selected = state.nodes.filter(node => state.selectedNodeIds.has(node.id) || node.id === state.selectedNodeId);
+      if (selected.length === 0) return;
+      pushHistory();
+      selected.forEach(node => { node.locked = true; });
+      state.selectedNodeId = null;
+      state.selectedNodeIds.clear();
+      renderNodes();
+      renderEdges();
+      updatePropertyBar();
+      persistToLocalStorage();
+    }
+
+    function unlockNode(nodeId) {
+      const node = state.nodes.find(item => item.id === nodeId);
+      if (!node || !node.locked) return;
+      pushHistory();
+      node.locked = false;
+      renderNodes();
+      renderEdges();
+      renderMinimap();
+      persistToLocalStorage();
+      showToast('オブジェクトのロックを解除しました');
     }
 
     function selectEdge(edgeId, isMultiSelect = false) {
@@ -6261,7 +6345,7 @@
 
     function startDraggingNode(nodeId, e) {
       const node = state.nodes.find(n => n.id === nodeId);
-      if (!node) return;
+      if (!node || node.locked) return;
 
       if (!state.selectedNodeIds.has(nodeId)) {
         state.selectedNodeIds.add(nodeId);
@@ -7479,6 +7563,7 @@
 
     document.getElementById('btn-group-nodes').addEventListener('click', groupSelectedNodes);
     document.getElementById('btn-ungroup-nodes').addEventListener('click', ungroupSelectedNodes);
+    document.getElementById('btn-lock-nodes').addEventListener('click', lockSelectedNodes);
 
     document.getElementById('edge-style-select').addEventListener('change', (e) => {
       const edge = state.edges.find(ed => ed.id === state.selectedEdgeId);

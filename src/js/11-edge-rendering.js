@@ -296,7 +296,7 @@
         const isMatched = matchedSet.has(node.id);
         const isGrouped = !!node.groupId;
 
-        el.className = `diagram-node ${isSelected ? 'selected' : ''} ${isGrouped ? 'grouped' : ''} ${isMatched ? 'search-match' : ''}`;
+        el.className = `diagram-node ${isSelected ? 'selected' : ''} ${node.locked ? 'is-locked' : ''} ${isGrouped ? 'grouped' : ''} ${isMatched ? 'search-match' : ''}`;
         el.style.left = `${node.x}px`;
         el.style.top = `${node.y}px`;
         el.style.width = `${node.width}px`;
@@ -483,7 +483,7 @@
           el.appendChild(content);
         }
 
-        if (node.type !== 'freehand') {
+        if (node.type !== 'freehand' && !node.locked) {
           ['top', 'right', 'bottom', 'left'].forEach(side => {
             [25, 50, 75].forEach(position => {
               const anchorName = `${side}-${position}`;
@@ -499,7 +499,7 @@
           });
         }
 
-        if (node.type !== 'freehand') {
+        if (node.type !== 'freehand' && !node.locked) {
           ['nw', 'ne', 'sw', 'se'].forEach(corner => {
             const resizer = document.createElement('div');
             resizer.className = `resize-handle resize-${corner}`;
@@ -513,10 +513,30 @@
           });
         }
 
+        if (node.locked) {
+          const unlockButton = document.createElement('button');
+          unlockButton.type = 'button';
+          unlockButton.className = 'node-lock-control';
+          unlockButton.title = 'クリックしてロック解除';
+          unlockButton.setAttribute('aria-label', 'オブジェクトのロックを解除');
+          unlockButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+          unlockButton.addEventListener('pointerdown', event => {
+            event.preventDefault();
+            event.stopPropagation();
+          });
+          unlockButton.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            unlockNode(node.id);
+          });
+          el.appendChild(unlockButton);
+        }
+
         let lastClickTime = 0;
         let lastClickPos = { x: 0, y: 0 };
 
         el.addEventListener('pointerdown', (e) => {
+          if (node.locked) return;
           if (state.editingNodeId === node.id) return;
           if (e.target.closest('.url-badge-item, .anchor-handle, .resize-handle, button, a')) return;
 
@@ -545,6 +565,7 @@
         });
 
         el.addEventListener('dblclick', (e) => {
+          if (node.locked) return;
           if (node.type === 'image' || node.type === 'freehand') return;
           if (e.target.closest('.url-badge-item, .anchor-handle, .resize-handle, button, a')) return;
           e.stopPropagation();

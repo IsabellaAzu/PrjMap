@@ -1,6 +1,6 @@
     function startDraggingNode(nodeId, e) {
       const node = state.nodes.find(n => n.id === nodeId);
-      if (!node) return;
+      if (!node || node.locked) return;
 
       if (!state.selectedNodeIds.has(nodeId)) {
         state.selectedNodeIds.add(nodeId);
