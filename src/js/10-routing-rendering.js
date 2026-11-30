@@ -113,15 +113,15 @@
           const coordinateB = peerB ? (horizontalSide ? peerB.x + peerB.width / 2 : peerB.y + peerB.height / 2) : 0;
           return coordinateA - coordinateB || String(a.id).localeCompare(String(b.id));
         });
-      if (relatedEdges.length < 2 || fixed) return base;
-
-      const index = relatedEdges.findIndex(candidate => candidate.id === edge.id);
-      const horizontalSide = side === 'top' || side === 'bottom';
-      const available = (horizontalSide ? node.width : node.height) - 16;
-      const spacing = Math.max(2, Math.min(8, available / (relatedEdges.length - 1)));
-      const offset = (index - (relatedEdges.length - 1) / 2) * spacing;
-      if (horizontalSide) base.x += offset;
-      else base.y += offset;
+      if (relatedEdges.length >= 2 && !fixed) {
+        const index = relatedEdges.findIndex(candidate => candidate.id === edge.id);
+        const horizontalSide = side === 'top' || side === 'bottom';
+        const available = (horizontalSide ? node.width : node.height) - 16;
+        const spacing = Math.max(2, Math.min(8, available / (relatedEdges.length - 1)));
+        const offset = (index - (relatedEdges.length - 1) / 2) * spacing;
+        if (horizontalSide) base.x += offset;
+        else base.y += offset;
+      }
       return getShapeBoundaryPoint(node, side, base.x, base.y);
     }
 
@@ -1057,11 +1057,15 @@
 
     function getBaseEdgeStyle(style = 'bezier') {
       if (!style) return 'bezier';
-      return style.replace(/-(?:dashed|flow)$/g, '') || 'bezier';
+      return style.replace(/-(?:dashed|dotted|flow)$/g, '') || 'bezier';
     }
 
     function isDashedEdgeStyle(style = '') {
       return typeof style === 'string' && style.endsWith('-dashed');
+    }
+
+    function isDottedEdgeStyle(style = '') {
+      return typeof style === 'string' && style.endsWith('-dotted');
     }
 
     function isFlowEdgeStyle(style = '') {

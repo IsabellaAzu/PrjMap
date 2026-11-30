@@ -446,7 +446,7 @@
       left: 0;
       overflow: visible;
       pointer-events: none;
-      z-index: 1;
+      z-index: 3;
     }
 
     .edge-hit-area {

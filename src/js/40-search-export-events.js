@@ -97,6 +97,7 @@
         let handle = state.fileHandle;
         if (!handle && 'showSaveFilePicker' in window) {
           handle = await window.showSaveFilePicker({
+            id: 'inmymind-diagram-json',
             suggestedName: 'diagram.json',
             types: [{
               description: 'Diagram JSON File',

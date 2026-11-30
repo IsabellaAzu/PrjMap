@@ -1659,7 +1659,7 @@
       left: 0;
       overflow: visible;
       pointer-events: none;
-      z-index: 1;
+      z-index: 3;
     }
 
     .edge-hit-area {
@@ -2585,10 +2585,15 @@
                 <option value="avoid">自動迂回（カギ線）</option>
                 <option value="straight">直線</option>
               </optgroup>
-              <optgroup label="点線">
+              <optgroup label="破線（短い線分）">
                 <option value="bezier-dashed">ゆったり曲線</option>
                 <option value="avoid-dashed">自動迂回（カギ線）</option>
                 <option value="straight-dashed">直線</option>
+              </optgroup>
+              <optgroup label="ドット線（丸い点）">
+                <option value="bezier-dotted">ゆったり曲線</option>
+                <option value="avoid-dotted">自動迂回（カギ線）</option>
+                <option value="straight-dotted">直線</option>
               </optgroup>
               <optgroup label="データフロー（光が流れる）">
                 <option value="bezier-flow">ゆったり曲線</option>
@@ -3258,15 +3263,15 @@
           const coordinateB = peerB ? (horizontalSide ? peerB.x + peerB.width / 2 : peerB.y + peerB.height / 2) : 0;
           return coordinateA - coordinateB || String(a.id).localeCompare(String(b.id));
         });
-      if (relatedEdges.length < 2 || fixed) return base;
-
-      const index = relatedEdges.findIndex(candidate => candidate.id === edge.id);
-      const horizontalSide = side === 'top' || side === 'bottom';
-      const available = (horizontalSide ? node.width : node.height) - 16;
-      const spacing = Math.max(2, Math.min(8, available / (relatedEdges.length - 1)));
-      const offset = (index - (relatedEdges.length - 1) / 2) * spacing;
-      if (horizontalSide) base.x += offset;
-      else base.y += offset;
+      if (relatedEdges.length >= 2 && !fixed) {
+        const index = relatedEdges.findIndex(candidate => candidate.id === edge.id);
+        const horizontalSide = side === 'top' || side === 'bottom';
+        const available = (horizontalSide ? node.width : node.height) - 16;
+        const spacing = Math.max(2, Math.min(8, available / (relatedEdges.length - 1)));
+        const offset = (index - (relatedEdges.length - 1) / 2) * spacing;
+        if (horizontalSide) base.x += offset;
+        else base.y += offset;
+      }
       return getShapeBoundaryPoint(node, side, base.x, base.y);
     }
 
@@ -4202,11 +4207,15 @@
 
     function getBaseEdgeStyle(style = 'bezier') {
       if (!style) return 'bezier';
-      return style.replace(/-(?:dashed|flow)$/g, '') || 'bezier';
+      return style.replace(/-(?:dashed|dotted|flow)$/g, '') || 'bezier';
     }
 
     function isDashedEdgeStyle(style = '') {
       return typeof style === 'string' && style.endsWith('-dashed');
+    }
+
+    function isDottedEdgeStyle(style = '') {
+      return typeof style === 'string' && style.endsWith('-dotted');
     }
 
     function isFlowEdgeStyle(style = '') {
@@ -4426,6 +4435,8 @@
         visPath.setAttribute('stroke-width', isSelected ? '3.2' : '2.2');
         if (isDashedEdgeStyle(edge.style)) {
           visPath.setAttribute('stroke-dasharray', '7,6');
+        } else if (isDottedEdgeStyle(edge.style)) {
+          visPath.setAttribute('stroke-dasharray', '0.5,6');
         }
         if (edge.arrow !== false) {
           const markerId = getArrowMarkerIdForColor(strokeColor);
@@ -7084,6 +7095,7 @@
         let handle = state.fileHandle;
         if (!handle && 'showSaveFilePicker' in window) {
           handle = await window.showSaveFilePicker({
+            id: 'inmymind-diagram-json',
             suggestedName: 'diagram.json',
             types: [{
               description: 'Diagram JSON File',

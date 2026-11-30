@@ -188,6 +188,8 @@
         visPath.setAttribute('stroke-width', isSelected ? '3.2' : '2.2');
         if (isDashedEdgeStyle(edge.style)) {
           visPath.setAttribute('stroke-dasharray', '7,6');
+        } else if (isDottedEdgeStyle(edge.style)) {
+          visPath.setAttribute('stroke-dasharray', '0.5,6');
         }
         if (edge.arrow !== false) {
           const markerId = getArrowMarkerIdForColor(strokeColor);
