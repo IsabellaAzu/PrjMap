@@ -1102,6 +1102,15 @@
       height: 0;
     }
 
+    #nodes-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      z-index: 2;
+    }
+
     /* ノード共通スタイル */
     .diagram-node {
       position: absolute;
@@ -4396,7 +4405,7 @@
         hitPath.dataset.edgeId = edge.id;
         hitPath.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
-          selectEdge(edge.id);
+          selectEdge(edge.id, e.shiftKey || e.ctrlKey || e.metaKey);
         });
 
         // 選択時・ホバー時の目印を用意し、線色に関わらず見分けやすくする。
@@ -4513,7 +4522,7 @@
       nodesContainer.innerHTML = '';
       const matchedSet = new Set(state.searchMatches);
 
-      for (const node of state.nodes) {
+      for (const [nodeIndex, node] of state.nodes.entries()) {
         if (!isNodeVisibleByTags(node)) continue;
         const el = document.createElement('div');
         el.dataset.nodeId = node.id;
@@ -4528,6 +4537,7 @@
         el.style.top = `${node.y}px`;
         el.style.width = `${node.width}px`;
         el.style.height = `${node.height}px`;
+        el.style.zIndex = String(nodeIndex + 1);
         el.style.opacity = String(node.opacity ?? 1);
 
         if (node.type === 'freehand') {
@@ -4766,7 +4776,12 @@
           }
 
           const isMulti = e.shiftKey || e.ctrlKey || e.metaKey;
+          const wasSelected = state.selectedNodeIds.has(node.id);
           selectNode(node.id, isMulti);
+          if (isMulti && wasSelected) {
+            interaction = { mode: 'none' };
+            return;
+          }
           startDraggingNode(node.id, e);
         });
 
@@ -5599,7 +5614,7 @@
     }
 
     function selectNode(nodeId, isMultiSelect = false) {
-      state.selectedEdgeId = null;
+      if (!isMultiSelect) state.selectedEdgeId = null;
       const clickedNode = state.nodes.find(n => n.id === nodeId);
       if (!clickedNode) return;
 
@@ -5664,10 +5679,16 @@
       updatePropertyBar();
     }
 
-    function selectEdge(edgeId) {
-      state.selectedEdgeId = edgeId;
-      state.selectedNodeId = null;
-      state.selectedNodeIds.clear();
+    function selectEdge(edgeId, isMultiSelect = false) {
+      if (isMultiSelect && state.selectedEdgeId === edgeId) {
+        state.selectedEdgeId = null;
+      } else {
+        state.selectedEdgeId = edgeId;
+      }
+      if (!isMultiSelect) {
+        state.selectedNodeId = null;
+        state.selectedNodeIds.clear();
+      }
       state.editingNodeId = null;
       renderNodes();
       renderEdges();

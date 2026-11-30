@@ -167,7 +167,7 @@
         hitPath.dataset.edgeId = edge.id;
         hitPath.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
-          selectEdge(edge.id);
+          selectEdge(edge.id, e.shiftKey || e.ctrlKey || e.metaKey);
         });
 
         // 選択時・ホバー時の目印を用意し、線色に関わらず見分けやすくする。
@@ -284,7 +284,7 @@
       nodesContainer.innerHTML = '';
       const matchedSet = new Set(state.searchMatches);
 
-      for (const node of state.nodes) {
+      for (const [nodeIndex, node] of state.nodes.entries()) {
         if (!isNodeVisibleByTags(node)) continue;
         const el = document.createElement('div');
         el.dataset.nodeId = node.id;
@@ -299,6 +299,7 @@
         el.style.top = `${node.y}px`;
         el.style.width = `${node.width}px`;
         el.style.height = `${node.height}px`;
+        el.style.zIndex = String(nodeIndex + 1);
         el.style.opacity = String(node.opacity ?? 1);
 
         if (node.type === 'freehand') {
@@ -537,7 +538,12 @@
           }
 
           const isMulti = e.shiftKey || e.ctrlKey || e.metaKey;
+          const wasSelected = state.selectedNodeIds.has(node.id);
           selectNode(node.id, isMulti);
+          if (isMulti && wasSelected) {
+            interaction = { mode: 'none' };
+            return;
+          }
           startDraggingNode(node.id, e);
         });
 

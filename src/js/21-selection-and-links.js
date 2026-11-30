@@ -54,7 +54,7 @@
     }
 
     function selectNode(nodeId, isMultiSelect = false) {
-      state.selectedEdgeId = null;
+      if (!isMultiSelect) state.selectedEdgeId = null;
       const clickedNode = state.nodes.find(n => n.id === nodeId);
       if (!clickedNode) return;
 
@@ -119,10 +119,16 @@
       updatePropertyBar();
     }
 
-    function selectEdge(edgeId) {
-      state.selectedEdgeId = edgeId;
-      state.selectedNodeId = null;
-      state.selectedNodeIds.clear();
+    function selectEdge(edgeId, isMultiSelect = false) {
+      if (isMultiSelect && state.selectedEdgeId === edgeId) {
+        state.selectedEdgeId = null;
+      } else {
+        state.selectedEdgeId = edgeId;
+      }
+      if (!isMultiSelect) {
+        state.selectedNodeId = null;
+        state.selectedNodeIds.clear();
+      }
       state.editingNodeId = null;
       renderNodes();
       renderEdges();

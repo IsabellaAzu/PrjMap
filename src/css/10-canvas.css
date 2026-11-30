@@ -621,6 +621,15 @@
       height: 0;
     }
 
+    #nodes-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      z-index: 2;
+    }
+
     /* ノード共通スタイル */
     .diagram-node {
       position: absolute;
