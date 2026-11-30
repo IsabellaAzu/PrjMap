@@ -28,6 +28,7 @@
         </div>
       </div>
 
+      <button id="btn-theme-toggle" class="btn-icon theme-toggle" type="button" aria-label="ダークモードに切り替え" title="ダークモードに切り替え">☾</button>
       <select id="file-menu" class="btn-secondary file-menu-select" aria-label="ファイル操作">
         <option value="" selected>ファイル</option>
         <option value="open">開く</option>
@@ -36,7 +37,6 @@
         <option value="undo">戻る (⌘Z / Ctrl+Z)</option>
         <option value="redo">進む (⌘⇧Z / Ctrl+Shift+Z)</option>
       </select>
-      <button id="btn-theme-toggle" class="btn-icon theme-toggle" type="button" aria-label="ダークモードに切り替え" title="ダークモードに切り替え">☾</button>
       <input type="file" id="hidden-file-input" accept=".json,application/json" class="hidden" />
     </div>
 
@@ -378,7 +378,7 @@
             <span class="prop-label">種類:</span>
             <select id="edge-style-select" class="prop-select">
               <optgroup label="実線">
-                <option value="bezier">ゆったり曲線（マインドマップ風）</option>
+                <option value="bezier">ゆったり曲線</option>
                 <option value="avoid">自動迂回（カギ線）</option>
                 <option value="straight">直線</option>
               </optgroup>
@@ -403,13 +403,15 @@
               <span>矢印あり</span>
             </label>
           </div>
+        </div>
 
-          <div class="prop-row" style="align-items:center; gap:8px;">
-            <span class="prop-label">曲がり位置:</span>
-            <span class="prop-help-text">ドラッグで移動、右クリックで削除</span>
-            <button id="btn-reset-edge-bends" type="button" class="btn-secondary">自動に戻す</button>
-          </div>
+        <div class="prop-row" style="align-items:center; gap:8px;">
+          <span class="prop-label">曲がり位置:</span>
+          <span class="prop-help-text">ドラッグで移動、右クリックで削除</span>
+          <button id="btn-reset-edge-bends" type="button" class="btn-secondary">自動に戻す</button>
+        </div>
 
+        <div class="prop-row">
           <div class="prop-row-actions">
             <button id="btn-delete-edge" title="選択中の線を削除 (Delete)" class="btn-delete">
               <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

@@ -338,7 +338,7 @@
           if (node.stroke && node.stroke !== 'transparent') {
             el.style.border = `2px solid ${node.stroke}`;
           } else {
-            el.style.border = isSelected ? '1px dashed #2563eb' : '2px solid transparent';
+            el.style.border = '2px solid transparent';
           }
           el.style.borderRadius = '6px';
           el.style.overflow = 'hidden';
@@ -394,7 +394,7 @@
           if (node.stroke && node.stroke !== 'transparent') {
             el.style.border = `2px solid ${node.stroke}`;
           } else {
-            el.style.border = isSelected ? '1px dashed #94a3b8' : '2px solid transparent';
+            el.style.border = '2px solid transparent';
           }
 
           if (node.type === 'roundRect') {
