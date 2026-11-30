@@ -4576,7 +4576,6 @@
           } else {
             el.style.border = isSelected ? '1px dashed #2563eb' : '2px solid transparent';
           }
-          el.style.boxShadow = '0 4px 14px rgba(15, 23, 42, 0.08)';
           el.style.borderRadius = '6px';
           el.style.overflow = 'hidden';
 
@@ -4636,18 +4635,14 @@
 
           if (node.type === 'roundRect') {
             el.style.borderRadius = '14px';
-            el.style.boxShadow = '0 4px 12px rgba(15, 23, 42, 0.06)';
           } else if (node.type === 'ellipse') {
             el.style.borderRadius = '50%';
-            el.style.boxShadow = '0 4px 12px rgba(15, 23, 42, 0.06)';
           } else if (node.type === 'sticky') {
             el.style.borderRadius = '4px 4px 16px 4px';
-            el.style.boxShadow = '0 6px 14px rgba(180, 83, 9, 0.12)';
           } else if (node.type === 'text') {
             el.style.borderRadius = '6px';
           } else {
             el.style.borderRadius = '4px';
-            el.style.boxShadow = '0 3px 10px rgba(15, 23, 42, 0.05)';
           }
         }
 
